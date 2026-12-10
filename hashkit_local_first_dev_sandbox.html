@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HashKit — Local-First Dev Sandbox</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #111827;
+      --bg-panel: #161f30;
+      --bg-input: #0d1320;
+      --border: #25324a;
+      --border-focus: #3b82f6;
+      --text: #e5edf8;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.15);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 10px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f6fa;
+      --bg-elev: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #ffffff;
+      --border: #dbe2ee;
+      --border-focus: #2563eb;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .tabs-bar {
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 18px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 8px;
+      white-space: nowrap;
+      font-size: 0.84rem;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--bg-panel); border-color: transparent; }
+    .tab-btn.active {
+      color: var(--text);
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 780px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    textarea, input[type="text"], select {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus, input[type="text"]:focus, select:focus {
+      border-color: var(--border-focus);
+    }
+    textarea {
+      min-height: 290px;
+      resize: vertical;
+    }
+    select {
+      width: auto;
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      padding: 6px 10px;
+    }
+
+    pre.code-out {
+      margin: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      line-height: 1.5;
+      min-height: 290px;
+      max-height: 460px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge.ok { background: var(--green-soft); color: var(--green); }
+    .badge.err { background: var(--red-soft); color: var(--red); }
+    .badge.warn { background: var(--amber-soft); color: var(--amber); }
+    .badge.info { background: var(--accent-soft); color: var(--accent); }
+
+    .regex-preview {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      min-height: 130px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    mark.match {
+      background: rgba(59, 130, 246, 0.32);
+      color: var(--text);
+      border-bottom: 2px solid var(--accent);
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-family: var(--mono);
+    }
+    th {
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      font-size: 0.76rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+
+    .hash-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hash-val {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      text-align: center;
+      padding: 14px 18px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">#</span>
+      <div>
+        <span>HashKit</span>
+        <span class="brand-sub">100% Client-Side Dev Sandbox</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="shareBtn" class="primary" title="Encode current tool & inputs into URL hash">
+        <span>Share Link</span>
+      </button>
+      <button id="themeBtn" title="Toggle light/dark theme">Light Mode</button>
+    </div>
+  </header>
+
+  <nav class="tabs-bar" aria-label="Developer tools">
+    <button class="tab-btn active" data-tab="json">JSON &amp; Types</button>
+    <button class="tab-btn" data-tab="jwt">JWT Decoder</button>
+    <button class="tab-btn" data-tab="regex">Regex Tester</button>
+    <button class="tab-btn" data-tab="cron">Cron Parser</button>
+    <button class="tab-btn" data-tab="encode">Encode &amp; Hash</button>
+  </nav>
+
+  <main>
+    <!-- JSON & Types -->
+    <section id="panel-json" class="panel active">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button id="jsonFormatBtn">Format (2 spaces)</button>
+          <button id="jsonMinifyBtn">Minify</button>
+          <button id="jsonSampleBtn">Load Sample</button>
+        </div>
+        <div class="toolbar-group">
+          <label for="jsonTargetSelect" style="font-size:0.8rem;color:var(--text-muted);font-weight:600;">Output:</label>
+          <select id="jsonTargetSelect">
+            <option value="pretty">Formatted JSON</option>
+            <option value="ts">TypeScript Interfaces</option>
+            <option value="go">Go Structs</option>
+            <option value="py">Python Dataclasses</option>
+          </select>
+          <button id="jsonCopyBtn">Copy Output</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Input JSON</span>
+            <span id="jsonStatus" class="badge ok">Valid JSON</span>
+          </div>
+          <textarea id="jsonInput" spellcheck="false" placeholder="Paste raw JSON here..."></textarea>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" id="jsonOutTitle">Formatted JSON</span>
+            <span id="jsonSizeBadge" class="badge info">0 B</span>
+          </div>
+          <pre id="jsonOutput" class="code-out"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- JWT Decoder -->
+    <section id="panel-jwt" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button id="jwtSampleBtn">Load Sample JWT</button>
+          <button id="jwtClearBtn">Clear</button>
+        </div>
+        <div class="toolbar-group">
+          <span id="jwtStatusBadge" class="badge info">Paste a JWT</span>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <span class="card-title">Encoded Token (Decoded Locally — Never Leaves Browser)</span>
+        </div>
+        <textarea id="jwtInput" style="min-height:92px;" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Header</span>
+            <button id="jwtCopyHeaderBtn">Copy</button>
+          </div>
+          <pre id="jwtHeaderOut" class="code-out" style="min-height:180px;"></pre>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Payload &amp; Claims</span>
+            <button id="jwtCopyPayloadBtn">Copy</button>
+          </div>
+          <pre id="jwtPayloadOut" class="code-out" style="min-height:180px;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Regex Tester -->
+    <section id="panel-regex" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-group" style="flex:1;min-width:240px;">
+          <input id="regexPattern" type="text" placeholder="Regex pattern, e.g. (?<user>[a-z0-9._%+-]+)@(?<domain>[a-z0-9.-]+)" />
+        </div>
+        <div class="toolbar-group">
+          <input id="regexFlags" type="text" style="width:82px;" value="gm" placeholder="flags" title="Regex flags (e.g. gim)" />
+          <button id="regexSampleBtn">Sample</button>
+          <span id="regexMatchCount" class="badge info">0 matches</span>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-head"><span class="card-title">Test String</span></div>
+          <textarea id="regexTestStr" style="min-height:200px;" spellcheck="false"></textarea>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Live Highlights</span></div>
+          <div id="regexPreview" class="regex-preview"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Matches &amp; Capture Groups</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Index</th><th>Full Match</th><th>Groups</th></tr>
+            </thead>
+            <tbody id="regexTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cron Parser -->
+    <section id="panel-cron" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-group" style="flex:1;min-width:240px;">
+          <input id="cronInput" type="text" value="*/15 9-17 * * 1-5" placeholder="min hour dom month dow" />
+        </div>
+        <div class="toolbar-group">
+          <span id="cronValidBadge" class="badge ok">Valid 5-Field Cron</span>
+        </div>
+      </div>
+      <div class="chip-row" style="margin-bottom:14px;">
+        <button class="chip cron-preset" data-cron="*/5 * * * *">Every 5 mins</button>
+        <button class="chip cron-preset" data-cron="*/15 9-17 * * 1-5">Work hours (every 15m)</button>
+        <button class="chip cron-preset" data-cron="0 0 * * *">Midnight daily</button>
+        <button class="chip cron-preset" data-cron="30 8 * * 1">Mondays 8:30 AM</button>
+        <button class="chip cron-preset" data-cron="0 0 1 * *">1st of every month</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span class="card-title">Human Explanation</span></div>
+          <div id="cronHuman" style="font-size:1.05rem;font-weight:600;padding:6px 0;"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Field</th><th>Expression</th><th>Meaning</th></tr></thead>
+              <tbody id="cronFieldsBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Next 5 Scheduled Runs (Local Time)</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Run</th><th>Local Timestamp</th></tr></thead>
+              <tbody id="cronRunsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Encode & Hash -->
+    <section id="panel-encode" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button id="encUuidBtn">Generate UUID v4</button>
+          <button id="encSwapBtn">Swap Input &harr; Base64</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head"><span class="card-title">Plaintext Input</span></div>
+        <textarea id="encInput" style="min-height:110px;" spellcheck="false" placeholder="Type or paste text to encode, decode, and hash..."></textarea>
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Base64 (UTF-8 Safe)</span>
+            <button id="copyB64Btn">Copy</button>
+          </div>
+          <pre id="encB64Out" class="code-out" style="min-height:90px;"></pre>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">URL Encoded / Decoded</span>
+            <button id="copyUrlBtn">Copy</button>
+          </div>
+          <pre id="encUrlOut" class="code-out" style="min-height:90px;"></pre>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Web Crypto Hashes (SHA-256 / SHA-512 / SHA-1)</span></div>
+        <div class="hash-row">
+          <span class="badge info" style="min-width:76px;justify-content:center;">SHA-256</span>
+          <div id="hash256" class="hash-val"></div>
+          <button class="copy-hash" data-target="hash256">Copy</button>
+        </div>
+        <div class="hash-row">
+          <span class="badge info" style="min-width:76px;justify-content:center;">SHA-512</span>
+          <div id="hash512" class="hash-val"></div>
+          <button class="copy-hash" data-target="hash512">Copy</button>
+        </div>
+        <div class="hash-row">
+          <span class="badge warn" style="min-width:76px;justify-content:center;">SHA-1</span>
+          <div id="hash1" class="hash-val"></div>
+          <button class="copy-hash" data-target="hash1">Copy</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    HashKit runs 100% in your browser. Zero tracking, zero uploads, ready for GitHub Pages.
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      let activeTab = 'json';
+
+      function showToast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      async function copyText(text, label) {
+        if (!text) {
+          showToast('Nothing to copy');
+          return;
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('fallback');
+          }
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast(label || 'Copied to clipboard');
+      }
+
+      // Theme toggle
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        $('themeBtn').textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+        try { localStorage.setItem('hashkit_theme', theme); } catch {}
+      }
+      try {
+        const saved = localStorage.getItem('hashkit_theme');
+        if (saved === 'light' || saved === 'dark') applyTheme(saved);
+      } catch {}
+      $('themeBtn').addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        applyTheme(cur === 'dark' ? 'light' : 'dark');
+      });
+
+      // Tabs
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === tab);
+        });
+        document.querySelectorAll('.panel').forEach((p) => {
+          p.classList.toggle('active', p.id === 'panel-' + tab);
+        });
+      }
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // ---------------- 1. JSON & TYPES ----------------
+      const SAMPLE_JSON = {
+        service: "hashkit-api",
+        version: 2,
+        public: true,
+        tags: ["devtools", "local-first"],
+        limits: { maxPayloadMb: 50, timeoutMs: 3000 },
+        endpoints: [
+          { path: "/health", method: "GET", auth: false }
+        ]
+      };
+
+      function pascal(str) {
+        return str.replace(/(^|[_-])([a-zA-Z0-9])/g, (_, __, c) => c.toUpperCase()).replace(/[^a-zA-Z0-9]/g, '') || 'Item';
+      }
+
+      function inferTs(val, name, defs) {
+        if (val === null) return 'null';
+        if (Array.isArray(val)) {
+          if (!val.length) return 'unknown[]';
+          const itemType = inferTs(val[0], name + 'Item', defs);
+          return itemType.includes(' ') ? `(${itemType})[]` : `${itemType}[]`;
+        }
+        if (typeof val === 'object') {
+          const iface = pascal(name);
+          const lines = [`export interface ${iface} {`];
+          for (const [k, v] of Object.entries(val)) {
+            const safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+            lines.push(`  ${safeKey}: ${inferTs(v, k, defs)};`);
+          }
+          lines.push('}');
+          defs.set(iface, lines.join('\n'));
+          return iface;
+        }
+        return typeof val;
+      }
+
+      function inferGo(val, name, defs) {
+        if (val === null) return 'any';
+        if (Array.isArray(val)) {
+          if (!val.length) return '[]any';
+          return '[]' + inferGo(val[0], name + 'Item', defs);
+        }
+        if (typeof val === 'object') {
+          const st = pascal(name);
+          const lines = [`type ${st} struct {`];
+          for (const [k, v] of Object.entries(val)) {
+            lines.push(`\t${pascal(k)} ${inferGo(v, k, defs)} \`json:"${k}"\``);
+          }
+          lines.push('}');
+          defs.set(st, lines.join('\n'));
+          return st;
+        }
+        if (typeof val === 'number') return Number.isInteger(val) ? 'int' : 'float64';
+        if (typeof val === 'boolean') return 'bool';
+        return 'string';
+      }
+
+      function inferPy(val, name, defs) {
+        if (val === null) return 'None';
+        if (Array.isArray(val)) {
+          if (!val.length) return 'list[Any]';
+          return `list[${inferPy(val[0], name + 'Item', defs)}]`;
+        }
+        if (typeof val === 'object') {
+          const cls = pascal(name);
+          const lines = ['@dataclass', `class ${cls}:`];
+          const entries = Object.entries(val);
+          if (!entries.length) lines.push('    pass');
+          for (const [k, v] of entries) {
+            const field = k.replace(/[^a-zA-Z0-9_]/g, '_');
+            lines.push(`    ${field}: ${inferPy(v, k, defs)}`);
+          }
+          defs.set(cls, lines.join('\n'));
+          return cls;
+        }
+        if (typeof val === 'number') return Number.isInteger(val) ? 'int' : 'float';
+        if (typeof val === 'boolean') return 'bool';
+        return 'str';
+      }
+
+      function renderJson() {
+        const raw = $('jsonInput').value.trim();
+        const target = $('jsonTargetSelect').value;
+        const titles = {
+          pretty: 'Formatted JSON',
+          ts: 'TypeScript Interfaces',
+          go: 'Go Structs',
+          py: 'Python Dataclasses'
+        };
+        $('jsonOutTitle').textContent = titles[target];
+        if (!raw) {
+          $('jsonStatus').className = 'badge warn';
+          $('jsonStatus').textContent = 'Empty';
+          $('jsonOutput').textContent = '';
+          $('jsonSizeBadge').textContent = '0 B';
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          $('jsonStatus').className = 'badge ok';
+          $('jsonStatus').textContent = 'Valid JSON';
+          let out = '';
+          if (target === 'pretty') {
+            out = JSON.stringify(parsed, null, 2);
+          } else {
+            const defs = new Map();
+            if (target === 'ts') {
+              const root = inferTs(parsed, 'Root', defs);
+              out = defs.size ? Array.from(defs.values()).join('\n\n') : `export type Root = ${root};`;
+            } else if (target === 'go') {
+              const root = inferGo(parsed, 'Root', defs);
+              out = defs.size ? Array.from(defs.values()).join('\n\n') : `type Root ${root}`;
+            } else if (target === 'py') {
+              const root = inferPy(parsed, 'Root', defs);
+              out = 'from dataclasses import dataclass\nfrom typing import Any\n\n' +
+                (defs.size ? Array.from(defs.values()).join('\n\n') : `Root = ${root}`);
+            }
+          }
+          $('jsonOutput').textContent = out;
+          $('jsonSizeBadge').textContent = new Blob([out]).size + ' B';
+        } catch (err) {
+          $('jsonStatus').className = 'badge err';
+          $('jsonStatus').textContent = 'Invalid JSON';
+          $('jsonOutput').textContent = err.message;
+          $('jsonSizeBadge').textContent = 'Error';
+        }
+      }
+
+      $('jsonInput').addEventListener('input', renderJson);
+      $('jsonTargetSelect').addEventListener('change', renderJson);
+      $('jsonFormatBtn').addEventListener('click', () => {
+        try {
+          $('jsonInput').value = JSON.stringify(JSON.parse($('jsonInput').value), null, 2);
+          renderJson();
+        } catch (e) { showToast('Fix JSON syntax first'); }
+      });
+      $('jsonMinifyBtn').addEventListener('click', () => {
+        try {
+          $('jsonInput').value = JSON.stringify(JSON.parse($('jsonInput').value));
+          $('jsonTargetSelect').value = 'pretty';
+          renderJson();
+        } catch (e) { showToast('Fix JSON syntax first'); }
+      });
+      $('jsonSampleBtn').addEventListener('click', () => {
+        $('jsonInput').value = JSON.stringify(SAMPLE_JSON, null, 2);
+        renderJson();
+      });
+      $('jsonCopyBtn').addEventListener('click', () => copyText($('jsonOutput').textContent, 'Output copied'));
+
+      // ---------------- 2. JWT DECODER ----------------
+      function b64UrlDecode(str) {
+        const pad = str.length % 4 ? '='.repeat(4 - (str.length % 4)) : '';
+        const base64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      }
+
+      function renderJwt() {
+        const token = $('jwtInput').value.trim();
+        if (!token) {
+          $('jwtStatusBadge').className = 'badge info';
+          $('jwtStatusBadge').textContent = 'Paste a JWT';
+          $('jwtHeaderOut').textContent = '';
+          $('jwtPayloadOut').textContent = '';
+          return;
+        }
+        const parts = token.split('.');
+        if (parts.length < 2 || parts.length > 3) {
+          $('jwtStatusBadge').className = 'badge err';
+          $('jwtStatusBadge').textContent = 'Invalid JWT structure';
+          $('jwtHeaderOut').textContent = '';
+          $('jwtPayloadOut').textContent = '';
+          return;
+        }
+        try {
+          const header = JSON.parse(b64UrlDecode(parts[0]));
+          const payload = JSON.parse(b64UrlDecode(parts[1]));
+          $('jwtHeaderOut').textContent = JSON.stringify(header, null, 2);
+
+          const annotated = { ...payload };
+          const now = Math.floor(Date.now() / 1000);
+          if (typeof payload.iat === 'number') {
+            annotated._iat_readable = new Date(payload.iat * 1000).toISOString();
+          }
+          if (typeof payload.exp === 'number') {
+            annotated._exp_readable = new Date(payload.exp * 1000).toISOString();
+            if (payload.exp < now) {
+              $('jwtStatusBadge').className = 'badge warn';
+              $('jwtStatusBadge').textContent = 'Decoded (Expired)';
+            } else {
+              $('jwtStatusBadge').className = 'badge ok';
+              $('jwtStatusBadge').textContent = 'Decoded (Active)';
+            }
+          } else {
+            $('jwtStatusBadge').className = 'badge ok';
+            $('jwtStatusBadge').textContent = 'Decoded (No exp claim)';
+          }
+          $('jwtPayloadOut').textContent = JSON.stringify(annotated, null, 2);
+        } catch (err) {
+          $('jwtStatusBadge').className = 'badge err';
+          $('jwtStatusBadge').textContent = 'Decode failed';
+          $('jwtHeaderOut').textContent = '';
+          $('jwtPayloadOut').textContent = err.message;
+        }
+      }
+
+      const SAMPLE_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfOTQyMSIsIm5hbWUiOiJBbGV4IFJpdmVyYSIsInJvbGUiOiJtYWludGFpbmVyIiwiaWF0IjoxNzMzODM2ODAwLCJleHAiOjE4OTM0NTYwMDB9.dummysignature';
+      $('jwtInput').addEventListener('input', renderJwt);
+      $('jwtSampleBtn').addEventListener('click', () => {
+        $('jwtInput').value = SAMPLE_JWT;
+        renderJwt();
+      });
+      $('jwtClearBtn').addEventListener('click', () => {
+        $('jwtInput').value = '';
+        renderJwt();
+      });
+      $('jwtCopyHeaderBtn').addEventListener('click', () => copyText($('jwtHeaderOut').textContent, 'Header copied'));
+      $('jwtCopyPayloadBtn').addEventListener('click', () => copyText($('jwtPayloadOut').textContent, 'Payload copied'));
+
+      // ---------------- 3. REGEX TESTER ----------------
+      function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderRegex() {
+        const pat = $('regexPattern').value;
+        const flagsRaw = $('regexFlags').value;
+        const text = $('regexTestStr').value;
+        const tbody = $('regexTableBody');
+        tbody.innerHTML = '';
+
+        if (!pat) {
+          $('regexPreview').textContent = text;
+          $('regexMatchCount').className = 'badge info';
+          $('regexMatchCount').textContent = '0 matches';
+          return;
+        }
+        let re;
+        try {
+          const flags = flagsRaw.includes('g') ? flagsRaw : flagsRaw + 'g';
+          re = new RegExp(pat, flags);
+        } catch (err) {
+          $('regexPreview').textContent = text;
+          $('regexMatchCount').className = 'badge err';
+          $('regexMatchCount').textContent = err.message;
+          return;
+        }
+
+        let html = '';
+        let lastIdx = 0;
+        let count = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          count++;
+          html += escapeHtml(text.slice(lastIdx, m.index));
+          html += '<mark class="match">' + escapeHtml(m[0] || '') + '</mark>';
+          lastIdx = m.index + m[0].length;
+
+          const groups = m.slice(1).map((g, idx) => `$${idx + 1}: ${g === undefined ? 'undefined' : g}`);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${count}</td><td>${m.index}</td><td>${escapeHtml(m[0])}</td><td>${escapeHtml(groups.join(' | ') || '—')}</td>`;
+          tbody.appendChild(tr);
+
+          if (m[0].length === 0) re.lastIndex++;
+          if (count >= 200) break;
+        }
+        html += escapeHtml(text.slice(lastIdx));
+        $('regexPreview').innerHTML = html || '<span style="color:var(--text-muted)">No text</span>';
+        $('regexMatchCount').className = count ? 'badge ok' : 'badge warn';
+        $('regexMatchCount').textContent = `${count} match${count === 1 ? '' : 'es'}`;
+      }
+
+      $('regexPattern').addEventListener('input', renderRegex);
+      $('regexFlags').addEventListener('input', renderRegex);
+      $('regexTestStr').addEventListener('input', renderRegex);
+      $('regexSampleBtn').addEventListener('click', () => {
+        $('regexPattern').value = '([a-zA-Z0-9._-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})';
+        $('regexFlags').value = 'gm';
+        $('regexTestStr').value = 'Maintainers:\nalex@hashkit.dev\nsam.chen@oss-tools.org\ninvalid-email@';
+        renderRegex();
+      });
+
+      // ---------------- 4. CRON PARSER ----------------
+      const DOW_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const MONTH_NAMES = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      function expandCronField(expr, min, max) {
+        const set = new Set();
+        for (const part of expr.split(',')) {
+          if (!part) return null;
+          const [rangeStr, stepStr] = part.split('/');
+          const step = stepStr ? Number(stepStr) : 1;
+          if (!Number.isInteger(step) || step <= 0) return null;
+          let start = min, end = max;
+          if (rangeStr !== '*') {
+            if (rangeStr.includes('-')) {
+              const [a, b] = rangeStr.split('-').map(Number);
+              if (!Number.isInteger(a) || !Number.isInteger(b) || a < min || b > max || a > b) return null;
+              start = a; end = b;
+            } else {
+              const v = Number(rangeStr);
+              if (!Number.isInteger(v) || v < min || v > max) return null;
+              start = v; end = stepStr ? max : v;
+            }
+          }
+          for (let i = start; i <= end; i += step) set.add(i);
+        }
+        return set;
+      }
+
+      function describeField(expr, unit, names) {
+        if (expr === '*') return `Every ${unit}`;
+        if (expr.startsWith('*/')) return `Every ${expr.slice(2)} ${unit}s`;
+        if (names) {
+          return expr.split(',').map((p) => {
+            if (p.includes('-')) {
+              const [a, b] = p.split('-').map(Number);
+              return `${names[a] || a}–${names[b] || b}`;
+            }
+            return names[Number(p)] || p;
+          }).join(', ');
+        }
+        return expr;
+      }
+
+      function renderCron() {
+        const raw = $('cronInput').value.trim();
+        const parts = raw.split(/\s+/);
+        const fieldsBody = $('cronFieldsBody');
+        const runsBody = $('cronRunsBody');
+        fieldsBody.innerHTML = '';
+        runsBody.innerHTML = '';
+
+        if (parts.length !== 5) {
+          $('cronValidBadge').className = 'badge err';
+          $('cronValidBadge').textContent = 'Need 5 fields';
+          $('cronHuman').textContent = 'Enter a standard 5-field cron expression: minute hour day-of-month month day-of-week.';
+          return;
+        }
+
+        const [minE, hrE, domE, monE, dowE] = parts;
+        const mins = expandCronField(minE, 0, 59);
+        const hrs = expandCronField(hrE, 0, 23);
+        const doms = expandCronField(domE, 1, 31);
+        const mons = expandCronField(monE, 1, 12);
+        const dows = expandCronField(dowE, 0, 6);
+
+        if (!mins || !hrs || !doms || !mons || !dows) {
+          $('cronValidBadge').className = 'badge err';
+          $('cronValidBadge').textContent = 'Invalid syntax';
+          $('cronHuman').textContent = 'One or more cron fields contain out-of-range or invalid tokens.';
+          return;
+        }
+
+        $('cronValidBadge').className = 'badge ok';
+        $('cronValidBadge').textContent = 'Valid 5-Field Cron';
+
+        const desc = [
+          ['Minute', minE, describeField(minE, 'minute')],
+          ['Hour', hrE, describeField(hrE, 'hour')],
+          ['Day (Month)', domE, describeField(domE, 'day')],
+          ['Month', monE, describeField(monE, 'month', MONTH_NAMES)],
+          ['Day (Week)', dowE, describeField(dowE, 'day', DOW_NAMES)]
+        ];
+        desc.forEach(([f, e, m]) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${f}</td><td>${escapeHtml(e)}</td><td>${escapeHtml(m)}</td>`;
+          fieldsBody.appendChild(tr);
+        });
+
+        $('cronHuman').textContent = `Runs at minute [${desc[0][2]}], hour [${desc[1][2]}], on [${desc[2][2]}] of [${desc[3][2]}] (${desc[4][2]}).`;
+
+        // Compute next 5 runs (scan up to 60 days ahead)
+        const runs = [];
+        const cur = new Date();
+        cur.setSeconds(0, 0);
+        cur.setMinutes(cur.getMinutes() + 1);
+        const limit = 60 * 24 * 60;
+        for (let step = 0; step < limit && runs.length < 5; step++) {
+          if (
+            mins.has(cur.getMinutes()) &&
+            hrs.has(cur.getHours()) &&
+            doms.has(cur.getDate()) &&
+            mons.has(cur.getMonth() + 1) &&
+            dows.has(cur.getDay())
+          ) {
+            runs.push(new Date(cur.getTime()));
+          }
+          cur.setMinutes(cur.getMinutes() + 1);
+        }
+        if (!runs.length) {
+          runsBody.innerHTML = '<tr><td colspan="2">No matching runs in the next 60 days</td></tr>';
+        } else {
+          runs.forEach((d, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>#${idx + 1}</td><td>${d.toLocaleString()}</td>`;
+            runsBody.appendChild(tr);
+          });
+        }
+      }
+
+      $('cronInput').addEventListener('input', renderCron);
+      document.querySelectorAll('.cron-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('cronInput').value = btn.dataset.cron;
+          renderCron();
+        });
+      });
+
+      // ---------------- 5. ENCODE & HASH ----------------
+      function utf8ToB64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin);
+      }
+
+      async function digestHex(algo, str) {
+        if (!window.crypto || !crypto.subtle) return 'Unavailable in this context';
+        const data = new TextEncoder().encode(str);
+        const buf = await crypto.subtle.digest(algo, data);
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      async function renderEncode() {
+        const text = $('encInput').value;
+        $('encB64Out').textContent = text ? utf8ToB64(text) : '';
+        try {
+          const decodedUrl = decodeURIComponent(text);
+          const encodedUrl = encodeURIComponent(text);
+          $('encUrlOut').textContent = text ? `Encoded: ${encodedUrl}\nDecoded: ${decodedUrl}` : '';
+        } catch {
+          $('encUrlOut').textContent = text ? `Encoded: ${encodeURIComponent(text)}` : '';
+        }
+        $('hash256').textContent = text ? await digestHex('SHA-256', text) : '';
+        $('hash512').textContent = text ? await digestHex('SHA-512', text) : '';
+        $('hash1').textContent = text ? await digestHex('SHA-1', text) : '';
+      }
+
+      $('encInput').addEventListener('input', renderEncode);
+      $('encUuidBtn').addEventListener('click', () => {
+        const uuid = (crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+              const r = Math.random() * 16 | 0;
+              return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+            });
+        $('encInput').value = uuid;
+        renderEncode();
+      });
+      $('encSwapBtn').addEventListener('click', () => {
+        try {
+          const bin = atob($('encInput').value.trim());
+          const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+          $('encInput').value = new TextDecoder().decode(bytes);
+          renderEncode();
+        } catch {
+          showToast('Input is not valid Base64');
+        }
+      });
+      $('copyB64Btn').addEventListener('click', () => copyText($('encB64Out').textContent, 'Base64 copied'));
+      $('copyUrlBtn').addEventListener('click', () => copyText($('encUrlOut').textContent, 'URL output copied'));
+      document.querySelectorAll('.copy-hash').forEach((btn) => {
+        btn.addEventListener('click', () => copyText($(btn.dataset.target).textContent, 'Hash copied'));
+      });
+
+      // ---------------- URL HASH STATE SHARING ----------------
+      function getState() {
+        return {
+          tab: activeTab,
+          json: $('jsonInput').value,
+          jsonTarget: $('jsonTargetSelect').value,
+          jwt: $('jwtInput').value,
+          regexPat: $('regexPattern').value,
+          regexFlags: $('regexFlags').value,
+          regexStr: $('regexTestStr').value,
+          cron: $('cronInput').value,
+          enc: $('encInput').value
+        };
+      }
+
+      function applyState(st) {
+        if (!st || typeof st !== 'object') return;
+        if (typeof st.json === 'string') $('jsonInput').value = st.json;
+        if (typeof st.jsonTarget === 'string') $('jsonTargetSelect').value = st.jsonTarget;
+        if (typeof st.jwt === 'string') $('jwtInput').value = st.jwt;
+        if (typeof st.regexPat === 'string') $('regexPattern').value = st.regexPat;
+        if (typeof st.regexFlags === 'string') $('regexFlags').value = st.regexFlags;
+        if (typeof st.regexStr === 'string') $('regexTestStr').value = st.regexStr;
+        if (typeof st.cron === 'string') $('cronInput').value = st.cron;
+        if (typeof st.enc === 'string') $('encInput').value = st.enc;
+        if (st.tab) switchTab(st.tab);
+      }
+
+      $('shareBtn').addEventListener('click', () => {
+        const json = JSON.stringify(getState());
+        const encoded = utf8ToB64(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        const hash = '#s=' + encoded;
+        try {
+          history.replaceState(null, '', hash);
+        } catch {
+          window.location.hash = hash;
+        }
+        copyText(window.location.href, 'Shareable state URL copied!');
+      });
+
+      function restoreFromHash() {
+        const h = window.location.hash;
+        if (!h.startsWith('#s=')) return false;
+        try {
+          const decoded = JSON.parse(b64UrlDecode(h.slice(3)));
+          applyState(decoded);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      // Initial render with helpful defaults
+      if (!restoreFromHash()) {
+        $('jsonInput').value = JSON.stringify(SAMPLE_JSON, null, 2);
+        $('regexPattern').value = '([a-zA-Z0-9._-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})';
+        $('regexTestStr').value = 'Maintainers:\nalex@hashkit.dev\nsam.chen@oss-tools.org';
+        $('encInput').value = 'hashkit-local-first';
+      }
+      renderJson();
+      renderJwt();
+      renderRegex();
+      renderCron();
+      renderEncode();
+      window.addEventListener('hashchange', () => {
+        if (restoreFromHash()) {
+          renderJson(); renderJwt(); renderRegex(); renderCron(); renderEncode();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
